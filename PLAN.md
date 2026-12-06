@@ -99,9 +99,11 @@ The base research note is
    now needs PRO at $9 a month, so it is not free for a FastAPI
    worker. Vercel Hobby caps every function at 300 seconds, so the
    loop engine cannot live there; the Next.js app should only
-   enqueue a run and poll its status. Recommendation: Fly.io for
-   the worker, with the Next.js route returning 202 and the
-   dashboard polling a Supabase-backed status row.
+   enqueue a run and poll its status. Recommendation (research):
+   Fly.io for the worker. Decided 2026-12-06: Render free
+   (Abdullah's pick, see Decisions needed); the Next.js route
+   returns 202 and the dashboard polls a Supabase-backed status
+   row either way.
    Sources: https://render.com/articles/platforms-with-a-real-free-tier-for-developers-in-2026,
    https://docs.fly.io/about/free-plan,
    https://fastero.com/blog/hugging-face-spaces,
@@ -120,7 +122,7 @@ The base research note is
    one-week build because there is no Docker host to run, and the
    $100 credit covers roughly 600 default sandbox-hours. If E2B is
    skipped, the fallback is a locked-down Docker container on the
-   Fly.io worker, never a bare subprocess on the same host as the
+   Render worker, never a bare subprocess on the same host as the
    app.
    Sources: https://www.softwaresecurity.com/domains/ai-emerging/agent-security/agent-code-sandboxing/,
    https://dev.to/aiagentengineering/how-to-sandbox-ai-agents-in-2026-firecracker-gvisor-runtimes-isolation-strategies-14pk,
@@ -168,7 +170,7 @@ The base research note is
    token spend grows with tasks times revisions, and a single
    uncapped loop can burn a month's budget in one run. At the same
    scale, E2B Hobby's 10 concurrent sandboxes cap parallel task
-   grading, and the Fly.io worker's 256 MB RAM caps how many agent
+   grading, and the Render worker's 512 MB RAM caps how many agent
    runs can sit in memory. The Postgres queue itself is not the
    early limit: the SKIP LOCKED pattern holds roughly 1,000 to
    10,000 jobs per second, far above this workload. At 100x the
@@ -492,7 +494,7 @@ visitor ──> Next.js dashboard (Vercel) ──> Supabase Postgres + Auth
                 │ 202 enqueue / poll            ▲
                 │                               │ results, grades,
                 ▼                               │ revisions, caps
-          FastAPI worker (Fly.io) ──> E2B sandbox (per attempt)
+          FastAPI worker (Render free) ──> E2B sandbox (per attempt)
                 │                               │ run code, run tests
                 └──> LLM provider API (one pinned model)
 ```
@@ -631,27 +633,20 @@ process, never by the Next.js app.
   the measured spread, whichever is wider). All three bands are
   recorded from the same 3 baseline runs. A 0 spread promotes
   nothing on its own: the one-task floor is the minimum gain.
-- Worker wake: Fly.io deploys with `--ha=false` (one machine, not
-  the default two) and `auto_stop_machines=false`, so the worker
-  stays awake and a queued job is claimed at once. If Render is
-  picked instead, a keep-alive is mandatory: UptimeRobot pings the
-  worker URL, or a Vercel cron hits it, because nothing else wakes
-  a sleeping worker, and Render can also kill a long run mid-run
-  on spin-down, not just delay its start. The host decision is in
-  Decisions needed.
-- Fly.io cost cliff: exceeding the $5 monthly credit moves the org
-  to pay-as-you-go and bills the whole month from the first cent,
-  not just the overage. The deploy uses one machine, no volume,
-  and a usage check runs before launch. The $1 no-card credit
-  expires in 7 days, so the no-card path only covers the build
-  week.
+- Worker wake: Render free spins down after 15 idle minutes, so a
+  keep-alive is mandatory: UptimeRobot pings the worker URL, or a
+  Vercel cron hits it, because nothing else wakes a sleeping
+  worker, and Render can also kill a long run mid-run on
+  spin-down, not just delay its start. The lease logic carries
+  the run. Host decided 2026-12-06: Render free (see Decisions
+  needed). No cost cliff on Render: no card, no usage bill.
 
 ### What breaks first at 10x / 100x
 
 - 10x: LLM spend. Every extra task and every extra revision replays
   the full set, so spend grows with tasks times revisions. Then E2B
   Hobby's 10 concurrent sandboxes cap parallel grading, and the
-  Fly.io worker's 256 MB RAM caps concurrent agent runs.
+  Render worker's 512 MB RAM caps concurrent agent runs.
 - 100x: the database. Eval results, transcripts, and playbook
   versions pile up in one Supabase project, and the free tier's row
   and storage limits force archiving old runs. Mitigation built in
@@ -678,8 +673,8 @@ process, never by the Next.js app.
 - PostHog: analytics is a thin shim (one `capture()` call). If
   PostHog goes away, events still land in the `events` table and
   the shim becomes a no-op.
-- Fly.io: the worker is a plain FastAPI app in a Dockerfile. It
-  runs anywhere a container runs; Render is the fallback host.
+- Render: the worker is a plain FastAPI app in a Dockerfile. It
+  runs anywhere a container runs; Fly.io is the fallback host.
 
 ### Architecture decision records
 
@@ -687,8 +682,8 @@ process, never by the Next.js app.
    Decided 2026-12-03 by Abdullah. The loop engine is the natural
    place for the Python/FastAPI skill gap, and a long-running eval
    loop cannot live inside Vercel's 300-second function cap. Cost:
-   a second service to deploy and babysit; the worker host decision
-   is still open (see Decisions needed).
+   a second service to deploy and babysit; the worker host is
+   decided: Render free, 2026-12-06 (see Decisions needed).
 2. E2B sandboxes for code execution, Docker fallback specced.
    Recommended. Agent-written code is hostile; bare subprocess is
    not a sandbox. E2B Hobby is free with a $100 one-time credit and
@@ -761,13 +756,12 @@ process, never by the Next.js app.
    the run; Docker fallback hardened with the full flag list; no
    secrets ever inside a sandbox. Owner: the build.
 6. Worker sleep kills runs. Likelihood high on free tiers, impact
-   medium. Render sleeps after 15 idle minutes; Fly.io needs a card
-   for the $5 credit. Mitigation: lease-based queue with
-   heartbeats tied to progress, per-task progress, resume at the
-   next ungraded task; Fly.io deploys with `auto_stop_machines`
-   off, and if Render is picked a keep-alive (UptimeRobot on the
-   worker URL) is mandatory, because nothing else wakes a sleeping
-   worker. Owner: the build, with Abdullah on the host call.
+   medium. Render sleeps after 15 idle minutes. Mitigation:
+   lease-based queue with heartbeats tied to progress, per-task
+   progress, resume at the next ungraded task; a keep-alive
+   (UptimeRobot on the worker URL) is mandatory, because nothing
+   else wakes a sleeping worker. Host decided 2026-12-06: Render
+   free. Owner: the build.
 7. Demand is unvalidated. Likelihood medium, impact low. No user
    conversations were run for this project; the hypothesis test is
    itself the validation, but nobody has said they want this tool.
@@ -939,14 +933,15 @@ and the job resumes at the next ungraded task.
 Abdullah answers these before approval. One clear recommendation
 per item.
 
-1. Worker host: Fly.io or Render free? Recommendation: Fly.io.
-   A 256 MB Machine at $2.19/mo fits the $5 monthly credit, and
-   the worker stays awake, so leases and heartbeats are a safety
-   net, not the normal path. It needs a card on file for the $5
-   credit (no charge while under $5). Render needs no card but
-   sleeps after 15 idle minutes, so every run starts with a
-   ~1-minute wake and the lease logic carries the run. Pick Fly.io
-   if the card is fine, Render if it is not.
+1. Worker host: **Render free (decided 2026-12-06, Abdullah's
+   pick).** No card needed, but the worker sleeps after 15 idle
+   minutes, so every run starts with a ~1-minute wake and the
+   lease logic carries the run. A keep-alive (UptimeRobot on the
+   worker URL) is mandatory. Fly.io was the plan's recommendation
+   (256 MB Machine at $2.19/mo fits the $5 monthly Free-plan
+   credit, stays awake), but Abdullah picked Render to avoid the
+   card and the billing cliff (crossing $5 bills the whole month
+   from the first cent).
 2. LLM provider and key: which provider pays for the loop?
    Recommendation: OpenAI, gpt-5-mini (or the current equivalent
    small model at phase-3 pin), pinned by exact version in phase-3,
@@ -993,5 +988,8 @@ per item.
 
 ---
 
-Gate note: phase-0 ends here. Phase-1 starts after Abdullah
-approves these decisions in chat.
+Gate note: phase-0 ends here. Approved 2026-12-06 by Abdullah:
+all 7 decisions as decided above (host Render free, OpenAI
+gpt-5-mini, E2B, public benchmark subset, 60 tasks 25/25/10,
+$5/day and 3 iterations/day, public demo run yes). Phase-1
+starts Mon Dec 7.
