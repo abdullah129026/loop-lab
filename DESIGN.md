@@ -1,6 +1,6 @@
 # Loop Lab - DESIGN.md (phase-1)
 
-Status: phase-1 done 2026-12-07, gate awaiting Abdullah's approval.
+Status: phase-1 done 2026-12-07, APPROVED 2026-12-07 18:20 PKT (all 8 decisions in section 9 approved as a block, no vetoes).
 Repo: abdullah129026/loop-lab. Brief approved 2026-12-03.
 Plan approved 2026-12-06 (PLAN.md). Deadline: Sun 2026-12-13.
 
@@ -451,6 +451,4 @@ recommendation per item.
 
 ---
 
-Gate note: phase-1 ends here. Awaiting Abdullah's approval of
-the 8 decisions above. Next: phase-2 (design system) in the
-Tue 2026-12-08 run after approval.
+Gate note: phase-1 APPROVED 2026-12-07 18:20 PKT. Abdullah approved all 8 decisions in section 9 as a block, no vetoes. Next: phase-2 (design system) in the Tue 2026-12-08 run.
