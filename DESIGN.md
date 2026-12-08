@@ -1,6 +1,7 @@
 # Loop Lab - DESIGN.md (phase-1)
 
 Status: phase-1 done 2026-12-07, APPROVED 2026-12-07 18:20 PKT (all 8 decisions in section 9 approved as a block, no vetoes).
+Phase-2 done 2026-12-08, gate awaiting approval (findings in section 10, decisions in section 11).
 Repo: abdullah129026/loop-lab. Brief approved 2026-12-03.
 Plan approved 2026-12-06 (PLAN.md). Deadline: Sun 2026-12-13.
 
@@ -208,7 +209,12 @@ it plots the same revisions.
 Phase-2 builds these from shadcn/ui (copied source in
 `components/ui`, owned and editable) plus the named registry
 pieces. App code stays plain `.js`/`.jsx`; copied components
-are `.tsx` vendor code.
+are `.jsx` vendor code (the shadcn v4 CLI copies JS, not TS, for
+a JS project). The primitives are Base UI (`@base-ui/react`),
+not Radix: shadcn v4 moved, and the phase-1 draft's Radix note
+is stale. Composition uses Base UI's `render=` prop, not
+Radix's `asChild` (using `asChild` renders a nested button and
+a hydration error).
 
 shadcn/ui core: button, card, badge, table, tabs, dialog,
 alert-dialog, select, input, label, form, progress, skeleton,
@@ -225,6 +231,10 @@ recharts 3.8.0 as of its last check, so the install-time pin
 wins and is recorded), motion 15.0.1 (Magic UI's animation
 engine, not framer-motion), lucide-react 1.88.0. Inter and
 JetBrains Mono come from `next/font/google`, no version pin.
+Install-time pins, 2026-12-08: Next 16.5.1 (patch bump),
+recharts 3.8.0 exact (the registry pin wins, per decision 7),
+shadcn CLI 4.24.1, style base-nova, `@base-ui/react` 1.9.0.
+The rest match the list above.
 
 Component states, all intentional in phase-2: every button,
 input, and row in hover, active, focus (visible ring, defined
@@ -452,3 +462,109 @@ recommendation per item.
 ---
 
 Gate note: phase-1 APPROVED 2026-12-07 18:20 PKT. Abdullah approved all 8 decisions in section 9 as a block, no vetoes. Next: phase-2 (design system) in the Tue 2026-12-08 run.
+
+---
+
+## 10. Phase-2 findings (2026-12-08)
+
+Reviewed by two reviewer agents (architecture + UI/UX) against
+this file and the gallery screenshots; all findings below were
+fixed and re-verified in the browser before the gate, except
+where noted as open.
+
+1. shadcn v4 uses `@base-ui/react`, not Radix (see section 4).
+   Composition is `render=`, not `asChild`.
+2. The v4 registry ships no form item. `form.jsx` is hand-written
+   from the classic shadcn form: react-hook-form plus
+   `cloneElement`, no Slot dependency. Two review fixes applied:
+   a dead `if (!fieldContext)` check removed, and caller props
+   now spread before the generated id/aria attributes so label
+   association can never be silently broken.
+3. BackgroundBeams registry code called `Math.random()` during
+   render, which Next 16 prerendering rejects, and shipped
+   cyan/purple gradient stops. Fixed: values drawn once in
+   `useEffect`, monochrome zinc stops, delays capped at 3s,
+   stroke opacity 0.6. Verified visible in the browser at 8s:
+   faint diagonal zinc lines, quiet by design.
+4. NumberTicker registry default hardcodes
+   `text-black/dark:text-white`; changed to `text-foreground`.
+   Reduced-motion returns the final value statically.
+5. Focus ring: the spec (2px, text-primary, 2px offset) is now
+   the implementation on button, input, select, badge, and tabs:
+   `ring-2 ring-ring ring-offset-2 ring-offset-background`,
+   verified visible in the browser on keyboard Tab.
+6. Radii corrected to the spec: cards and dialogs 10px
+   (`rounded-lg`), buttons and inputs 8px (`rounded-md`).
+   The `--radius-xl/2xl/3xl/4xl` scale tokens stay in
+   `globals.css` for future registry adds; no component uses
+   them today.
+7. The one spec shadow (`0 8px 30px rgba(0, 0, 0, 0.5)`) is
+   the `--shadow-dialog` token, used on dialog, alert-dialog,
+   select popover, chart tooltip, and tooltip.
+8. zod 4.2.1 is installed and unused until phase-3 API
+   validation. The shadcn CLI moved to devDependencies.
+   `next-themes` stays: sonner uses it, and layout forces
+   `theme="dark"`.
+9. The revision strip now covers `capped` (amber, TriangleAlert)
+   with an unknown-verdict fallback to null, so a capped
+   revision can never crash phase-4. Cost and time render
+   against their caps. Nodes are `min-w-56` with non-wrapping
+   data lines; the strip scrolls, with a right-edge fade as
+   the cue.
+10. Density lives in the shared `useDensity` hook
+    (`localStorage` key `ll-density`), not in the gallery, so
+    phase-4 tables reuse it.
+11. `--chart-4` and `--chart-5` repeat `--chart-2` on purpose,
+    so a fourth series never invents a color. A fourth series
+    is still a design change, not a code tweak.
+12. Reduced motion: NumberTicker, BackgroundBeams, and the
+    table row stagger gate on `useReducedMotion`; the global
+    CSS block covers CSS animations. A live reduced-motion
+    browser pass is still open (phase-5).
+13. Next.js 16 notes, from the AGENTS.md `next dev` writes into
+    the repo (committed): prerendering rejects `Math.random()`
+    and `Date.now()` in client components unless wrapped in
+    Suspense or moved into an effect; Cache Components and
+    Partial Prefetching are on by default.
+14. Two fixes were lost once and restored: the interval-bar dot
+    clamp and the revision-strip nowrap were written, then
+    wiped by a `git reset --hard` to sync the local clone
+    before they were committed. Lesson: commit before syncing
+    the clone, never after.
+15. Open items for phase-4: row-sort animation uses motion
+    `layout` in the gallery only, verify on real data; chart
+    x-axis labels crowd at 375px, reduce tick count on small
+    screens; the NumberTicker reads 0 in a static capture
+    before it scrolls into view (it counts when seen, by
+    design); dialog, alert-dialog, toast, and tooltip open
+    states are screenshotted in the gallery run
+    (`work/shots-ll/`).
+
+## 11. Decisions needed (gate)
+
+Phase-2 gate: the design system as built. One clear
+recommendation per item.
+
+1. Approve the design system as built: tokens in `globals.css`,
+   the 17 shadcn components plus number-ticker and
+   background-beams, the interval bar, verdict badge, and
+   revision strip, all demoed in `/design-system` in every
+   state. Recommendation: approve. The gallery, the build, the
+   tests, and the screenshot sweep (16 shots, zero console
+   errors, zero failed requests, no overflow at 375/768/1440)
+   are all green.
+2. Approve the deviations from the phase-1 draft: Base UI
+   instead of Radix, recharts 3.8.0 (registry pin), Next
+   16.5.1, the `--radius-xl/2xl/3xl/4xl` scale tokens kept
+   unused, and `--chart-4/5` repeating `--chart-2`.
+   Recommendation: approve. None of these changes what a
+   visitor sees; they keep the system installable and honest.
+3. Approve the review fixes applied in this run (section 10):
+   no bare percentages anywhere in the gallery, spec radii,
+   ring, and shadow, capped revision support, sticky first
+   column, reduced-motion gating, shared density hook.
+   Recommendation: approve. Both reviewers signed off with
+   these applied; the UI/UX reviewer's one blocker is fixed
+   and re-screenshotted.
+4. Confirm design-copy starts Wed Dec 9. Recommendation: yes.
+   Phase-6 still lands Sun Dec 13.
