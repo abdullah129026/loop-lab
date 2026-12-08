@@ -29,9 +29,6 @@ function useFormField() {
   const itemContext = React.useContext(FormItemContext)
   const { getFieldState, formState } = useFormContext()
   const fieldState = getFieldState(fieldContext.name, formState)
-  if (!fieldContext) {
-    throw new Error("useFormField should be used within <FormField>")
-  }
   const { id } = itemContext
   return {
     id,
@@ -73,13 +70,15 @@ function FormControl({ children, ...props }) {
   const { error, formItemId, formDescriptionId, formMessageId } =
     useFormField()
   const child = React.Children.only(children)
+  // Caller props go first: the generated id and aria attributes win,
+  // so label association can never be silently broken by a stray id.
   return React.cloneElement(child, {
+    ...props,
     id: formItemId,
     "aria-describedby": !error
       ? `${formDescriptionId}`
       : `${formDescriptionId} ${formMessageId}`,
     "aria-invalid": !!error,
-    ...props,
   })
 }
 

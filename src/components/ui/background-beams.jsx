@@ -1,6 +1,6 @@
 "use client";
 import React from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 export const BackgroundBeams = React.memo(
@@ -12,12 +12,17 @@ export const BackgroundBeams = React.memo(
     // stops are cyan/purple. The random values are drawn once after
     // mount instead, and the beams are monochrome zinc: color is
     // verdict only, and the hero background is chrome.
+    // Delays cap at 3s and strokes read at 0.6 opacity, so the beams
+    // are visible shortly after load instead of drifting in silently.
+    // Under prefers-reduced-motion the gradients sit still (DESIGN.md
+    // 2.4): fixed positions, no repeat.
+    const reduceMotion = useReducedMotion();
     const [seed, setSeed] = React.useState(null);
     React.useEffect(() => {
       setSeed(paths.map(() => ({
         y2: 93 + Math.random() * 8,
-        duration: Math.random() * 10 + 10,
-        delay: Math.random() * 10,
+        duration: Math.random() * 6 + 8,
+        delay: Math.random() * 3,
       })));
     }, []);
     const paths = [
@@ -99,7 +104,7 @@ export const BackgroundBeams = React.memo(
               key={`path-` + index}
               d={path}
               stroke={`url(#linearGradient-${index})`}
-              strokeOpacity="0.4"
+              strokeOpacity="0.6"
               strokeWidth="0.5"
             ></motion.path>
           ))}
@@ -114,18 +119,26 @@ export const BackgroundBeams = React.memo(
                   y1: "0%",
                   y2: "0%",
                 }}
-                animate={{
-                  x1: ["0%", "100%"],
-                  x2: ["0%", "95%"],
-                  y1: ["0%", "100%"],
-                  y2: ["0%", `${seed ? seed[index].y2 : 95}%`],
-                }}
-                transition={{
-                  duration: seed ? seed[index].duration : 15,
-                  ease: "easeInOut",
-                  repeat: Infinity,
-                  delay: seed ? seed[index].delay : 0,
-                }}
+                animate={
+                  reduceMotion
+                    ? { x1: "0%", x2: "95%", y1: "0%", y2: "95%" }
+                    : {
+                        x1: ["0%", "100%"],
+                        x2: ["0%", "95%"],
+                        y1: ["0%", "100%"],
+                        y2: ["0%", `${seed ? seed[index].y2 : 95}%`],
+                      }
+                }
+                transition={
+                  reduceMotion
+                    ? { duration: 0 }
+                    : {
+                        duration: seed ? seed[index].duration : 11,
+                        ease: "easeInOut",
+                        repeat: Infinity,
+                        delay: seed ? seed[index].delay : 0,
+                      }
+                }
               >
                 <stop stopColor="#A1A1AA" stopOpacity="0"></stop>
                 <stop stopColor="#A1A1AA"></stop>

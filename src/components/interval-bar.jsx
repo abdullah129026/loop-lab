@@ -47,7 +47,9 @@ export function IntervalBar({ passed, total, tone = "pass", className }) {
                 "absolute top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full",
                 toneDot[tone]
               )}
-              style={{ left: `${rate * 100}%` }}
+              // Clamped 4px in from each end so a 0% or 100% rate does
+              // not render half a dot outside the track.
+              style={{ left: `clamp(4px, ${rate * 100}%, calc(100% - 4px))` }}
             />
           </>
         )}

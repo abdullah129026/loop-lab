@@ -69,6 +69,8 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  /* The one shadow (DESIGN.md 2.3): dialogs and popovers only. */
+  --shadow-dialog: 0 8px 30px rgba(0, 0, 0, 0.5);
 }
 
 :root {

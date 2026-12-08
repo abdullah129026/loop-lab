@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -33,7 +33,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -57,7 +57,6 @@ import {
 import {
   Table,
   TableBody,
-  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -110,6 +109,8 @@ import {
 } from "@/components/ui/chart";
 import { IntervalBar } from "@/components/interval-bar";
 import { RevisionStrip } from "@/components/revision-strip";
+import { formatInterval } from "@/lib/wilson";
+import { useDensity } from "@/hooks/use-density";
 import { cn } from "@/lib/utils";
 
 // Demo data. Real data, same shapes as the app will serve in phase-3:
@@ -131,11 +132,12 @@ const RUNS = [
 ];
 
 const REVISIONS = [
-  { version: "r0", verdict: "baseline", gain: 0, noise: 2, cost: "$0.35", time: "2m 38s" },
-  { version: "r1", verdict: "kept", gain: 3, noise: 2, cost: "$0.39", time: "3m 07s" },
-  { version: "r2", verdict: "dropped", gain: -1, noise: 2, cost: "$0.44", time: "3m 51s", reason: "gain inside noise, cost up" },
-  { version: "r3", verdict: "kept", gain: 2, noise: 2, cost: "$0.42", time: "3m 32s" },
-  { version: "r4", verdict: "null", gain: 0, noise: 2, cost: "$0.31", time: "2m 04s" },
+  { version: "r0", verdict: "baseline", gain: 0, noise: 2, cost: "$0.35", costCap: "$0.50", time: "2m 38s", timeCap: "5m" },
+  { version: "r1", verdict: "kept", gain: 3, noise: 2, cost: "$0.39", costCap: "$0.50", time: "3m 07s", timeCap: "5m" },
+  { version: "r2", verdict: "dropped", gain: -1, noise: 2, cost: "$0.44", costCap: "$0.50", time: "3m 51s", timeCap: "5m", reason: "gain inside noise, cost up" },
+  { version: "r3", verdict: "kept", gain: 2, noise: 2, cost: "$0.42", costCap: "$0.50", time: "3m 32s", timeCap: "5m" },
+  { version: "r4", verdict: "null", gain: 0, noise: 2, cost: "$0.31", costCap: "$0.50", time: "2m 04s", timeCap: "5m" },
+  { version: "r5", verdict: "capped", gain: 1, noise: 2, cost: "$0.50", costCap: "$0.50", time: "4m 12s", timeCap: "5m" },
 ];
 
 const CHART_DATA = [
@@ -167,8 +169,6 @@ const PALETTE = [
   ["interval", "#A1A1AA", "Interval whiskers, baseline"],
 ];
 
-const DENSITY_ROWS = { compact: "h-9", balanced: "h-11", spacious: "h-13" };
-
 function Section({ id, title, note, children }) {
   return (
     <section id={id} className="scroll-mt-6">
@@ -186,11 +186,13 @@ function StatusBadge({ status }) {
   if (status === "capped") return <VerdictBadge tone="capped">capped</VerdictBadge>;
   if (status === "failed") return <VerdictBadge tone="fail">failed</VerdictBadge>;
   if (status === "running") {
+    // Running is not a verdict, so it takes the neutral tint. The
+    // pulsing dot plus the word carry the state, not color.
     return (
-      <Badge>
+      <VerdictBadge tone="neutral">
         <span aria-hidden="true" className="size-1.5 animate-pulse rounded-full bg-pass" />
         running
-      </Badge>
+      </VerdictBadge>
     );
   }
   if (status === "queued") return <Badge variant="outline">queued</Badge>;
@@ -198,30 +200,13 @@ function StatusBadge({ status }) {
 }
 
 function RunsTable() {
-  const [density, setDensity] = useState("balanced");
+  const { density, setDensity, rowClass, densities } = useDensity();
+  const reduceMotion = useReducedMotion();
   const [filter, setFilter] = useState("all");
   const [sortKey, setSortKey] = useState("started");
   const [sortDir, setSortDir] = useState("desc");
   const [page, setPage] = useState(1);
   const perPage = 5;
-
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("ll-density");
-      if (saved && DENSITY_ROWS[saved]) setDensity(saved);
-    } catch {
-      // storage unavailable: balanced stays the default
-    }
-  }, []);
-
-  function changeDensity(next) {
-    setDensity(next);
-    try {
-      window.localStorage.setItem("ll-density", next);
-    } catch {
-      // storage unavailable: the choice just does not persist
-    }
-  }
 
   const filtered = useMemo(() => {
     const rows = RUNS.filter((r) => filter === "all" || r.status === filter);
@@ -275,13 +260,13 @@ function RunsTable() {
             <CardDescription>Every run, grouped by revision in phase-4.</CardDescription>
           </div>
           <div className="flex items-center gap-1 rounded-lg border border-border p-1" role="group" aria-label="Table density">
-            {Object.keys(DENSITY_ROWS).map((d) => (
+            {densities.map((d) => (
               <Button
                 key={d}
                 variant={density === d ? "secondary" : "ghost"}
                 size="xs"
                 aria-pressed={density === d}
-                onClick={() => changeDensity(d)}
+                onClick={() => setDensity(d)}
               >
                 {d}
               </Button>
@@ -310,7 +295,7 @@ function RunsTable() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Run</TableHead>
+                <TableHead className="sticky left-0 bg-card text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Run</TableHead>
                 <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Rev</TableHead>
                 <SortHead label="Pass rate" k="rate" />
                 <SortHead label="Cost" k="cost" />
@@ -335,20 +320,20 @@ function RunsTable() {
                 <motion.tr
                   key={r.id}
                   layout
-                  initial={{ opacity: 0, y: 4 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                  className={cn(DENSITY_ROWS[density], "border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted")}
+                  transition={{ duration: 0.3, delay: reduceMotion ? 0 : i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                  className={cn(rowClass, "border-b border-border transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted")}
                 >
-                  <TableCell className="font-mono text-[13px]">{r.id}</TableCell>
+                  <TableCell className="sticky left-0 bg-card font-mono text-[13px]">{r.id}</TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1 font-mono text-[13px]">
                       <GitBranch className="size-3.5 text-text-secondary" aria-hidden="true" />
                       {r.rev}
                     </span>
                   </TableCell>
-                  <TableCell className="tabular-nums">
-                    {r.total > 0 ? `${r.passed}/${r.total} (${Math.round((r.passed / r.total) * 100)}%)` : "no tasks"}
+                  <TableCell className="whitespace-nowrap tabular-nums">
+                    {r.total > 0 ? formatInterval(r.passed, r.total) : "no tasks"}
                   </TableCell>
                   <TableCell className="tabular-nums">${r.cost.toFixed(2)}</TableCell>
                   <TableCell className="tabular-nums">
@@ -359,13 +344,12 @@ function RunsTable() {
                 </motion.tr>
               ))}
             </TableBody>
-            <TableCaption>
-              Showing {(safePage - 1) * perPage + 1} to {Math.min(safePage * perPage, filtered.length)} of {filtered.length} runs
-            </TableCaption>
           </Table>
         </div>
         <div className="mt-4 flex items-center justify-between">
-          <p className="text-sm text-text-secondary">Page {safePage} of {pages}</p>
+          <p className="text-sm text-text-secondary">
+            Showing {(safePage - 1) * perPage + 1} to {Math.min(safePage * perPage, filtered.length)} of {filtered.length} runs · Page {safePage} of {pages}
+          </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={safePage <= 1} onClick={() => setPage((p) => p - 1)}>
               <ChevronLeft className="size-4" aria-hidden="true" /> Previous
@@ -526,7 +510,7 @@ export default function DesignSystemPage() {
         <Section id="type" title="Type" note="Inter for all UI text, JetBrains Mono for code only. Metric numbers use Inter with tabular figures.">
           <Card>
             <CardContent className="flex flex-col gap-4 pt-6">
-              <p className="text-[40px] font-semibold leading-[44px] tracking-[-0.02em]">Display · the loop beat noise</p>
+              <p className="text-[32px] font-semibold leading-[36px] tracking-[-0.02em] sm:text-[40px] sm:leading-[44px]">Display · the loop beat noise</p>
               <p className="text-[28px] font-semibold leading-[34px] tracking-[-0.01em]">H1 · Page title</p>
               <p className="text-xl font-semibold leading-7">H2 · Section title</p>
               <p className="text-base font-semibold leading-6">H3 · Card title</p>
@@ -535,7 +519,7 @@ export default function DesignSystemPage() {
               <p className="text-xs font-medium leading-4 text-text-secondary">Caption · Meta and helper text, 12px.</p>
               <p className="text-xs font-medium uppercase leading-4 tracking-[0.08em] text-text-secondary">Eyebrow · Section labels</p>
               <p className="text-[32px] font-semibold leading-9 tabular-nums">
-                <NumberTicker value={72} />% <span className="text-base font-normal text-text-secondary">pass rate, counting up</span>
+                <NumberTicker value={72} /> <span className="text-base font-normal text-text-secondary">of 25 tasks passed, counting up</span>
               </p>
               <p className="font-mono text-[13px] leading-5">Mono · run_9f3a1c · test_add_handles_empty_input</p>
             </CardContent>
@@ -764,7 +748,7 @@ export default function DesignSystemPage() {
               <div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-medium">Run in progress</span>
-                  <span className="tabular-nums text-text-secondary">15 of 25 tasks · 62%</span>
+                  <span className="tabular-nums text-text-secondary">15 of 25 tasks</span>
                 </div>
                 <Progress value={62} className="mt-2" />
               </div>
@@ -864,7 +848,7 @@ export default function DesignSystemPage() {
                 <span>
                   Selected: <span className="font-mono text-[13px]">{selected.version}</span>
                   {" · "}
-                  {selected.verdict === "dropped" ? selected.reason : `${selected.verdict}, ${selected.cost}, ${selected.time}`}
+                  {selected.verdict === "dropped" ? selected.reason : `${selected.verdict}, ${selected.cost} of ${selected.costCap}, ${selected.time} of ${selected.timeCap}`}
                 </span>
               </div>
             </CardContent>

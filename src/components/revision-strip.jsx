@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, Check, Minus, X } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Check, Minus, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 // The revision strip (DESIGN.md 3.2): the dashboard's organizing
@@ -9,13 +9,15 @@ import { cn } from "@/lib/utils";
 // the loop's work. Clicking a node opens the revision detail in
 // phase-4; here selection is local state for the gallery demo.
 //
-// Revision shape: { version, verdict, gain, noise, cost, time, reason }
-// verdict: "baseline" | "kept" | "dropped" | "null"
+// Revision shape: { version, verdict, gain, noise, cost, costCap, time, timeCap, reason }
+// verdict: "baseline" | "kept" | "dropped" | "capped" | "null"
 // gain/noise: paired val gain in tasks and the measured noise band.
+// cost/time render against their caps: "$0.42 of $0.50 · 3m 32s of 5m".
 const verdictMark = {
   baseline: { icon: null, word: "baseline", className: "text-text-secondary" },
   kept: { icon: Check, word: "kept", className: "text-pass" },
   dropped: { icon: X, word: "dropped", className: "text-fail" },
+  capped: { icon: TriangleAlert, word: "capped", className: "text-capped" },
   null: { icon: Minus, word: "null result", className: "text-text-secondary" },
 };
 
@@ -26,14 +28,23 @@ export function RevisionStrip({
   className,
 }) {
   return (
-    <ol className={cn("flex items-stretch gap-0 overflow-x-auto", className)}>
+    <ol
+      className={cn("flex items-stretch gap-0 overflow-x-auto", className)}
+      // Right-edge fade: the strip scrolls, and a node cut mid-way is
+      // the cue, but the fade makes it unmistakable at small widths.
+      style={{ maskImage: "linear-gradient(to right, black calc(100% - 24px), transparent)" }}
+    >
       {revisions.map((rev, i) => {
-        const mark = verdictMark[rev.verdict];
+        // Unknown verdicts fall back to null, never a crash in phase-4.
+        const mark = verdictMark[rev.verdict] ?? verdictMark.null;
         const Icon = mark.icon;
         const isSelected = selected === rev.version;
         const gain = rev.gain ?? 0;
         return (
-          <li key={rev.version} className="flex min-w-44 flex-1 items-stretch">
+          // min-w-56: the gain and cost lines fit on one line each
+          // (whitespace-nowrap below); the strip scrolls instead of
+          // squeezing them, and the edge fade says so.
+          <li key={rev.version} className="flex min-w-56 flex-1 items-stretch">
             <button
               type="button"
               onClick={() => onSelect?.(rev.version)}
@@ -59,7 +70,7 @@ export function RevisionStrip({
                 </span>
               </span>
               {rev.verdict !== "baseline" && (
-                <span className="flex items-center gap-1 text-sm font-medium tabular-nums">
+                <span className="flex items-center gap-1 whitespace-nowrap text-sm font-medium tabular-nums">
                   {gain > 0 && (
                     <>
                       <ArrowUpRight className="size-4 text-pass" aria-hidden="true" />
@@ -80,8 +91,8 @@ export function RevisionStrip({
                   </span>
                 </span>
               )}
-              <span className="text-xs tabular-nums text-text-secondary">
-                {rev.cost} · {rev.time}
+              <span className="whitespace-nowrap text-xs tabular-nums text-text-secondary">
+                {rev.cost} of {rev.costCap} · {rev.time} of {rev.timeCap}
               </span>
               {rev.verdict === "dropped" && rev.reason && (
                 <span className="text-xs text-fail">{rev.reason}</span>
