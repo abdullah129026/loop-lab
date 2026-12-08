@@ -34,7 +34,8 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col">
         <TooltipProvider>
           {children}
-          <Toaster />
+          {/* Dark-only: no ThemeProvider, so force the dark toast theme. */}
+          <Toaster theme="dark" />
         </TooltipProvider>
       </body>
     </html>

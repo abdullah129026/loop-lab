@@ -53,10 +53,9 @@ export function NumberTicker({
   return (
     <span
       ref={ref}
-      className={cn(
-        "inline-block tracking-wider text-black tabular-nums dark:text-white",
-        className
-      )}
+      // Loop Lab change: the registry hardcodes text-black/dark:text-white.
+      // The tokens are law, so this uses the foreground token.
+      className={cn("inline-block tabular-nums text-foreground", className)}
       {...props}
     >
       {startValue}
