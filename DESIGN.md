@@ -570,3 +570,34 @@ recommendation per item.
    Phase-6 still lands Sun Dec 13.
 
 Gate note: phase-2 APPROVED 2026-12-08 23:11 PKT. Abdullah approved all 4 decisions in section 11 as a block, no vetoes. Next: design-copy in the Wed 2026-12-09 run.
+
+---
+
+## 12. Design-copy amendments (2026-12-09)
+
+Added by the design-copy run. These amend the approved design
+above; they change no token, no component, and no decision
+Abdullah already approved. They are part of the design-copy
+gate (DESIGN-COPY.md section 18).
+
+1. Layout tokens, new: max content width 1120px for all pages,
+   login card 400px max width. DESIGN-COPY.md uses them; they
+   are recorded here first, per the "add it there first" rule.
+2. `IntervalBar` gains optional `low` and `high` props in
+   phase-4 (DESIGN-COPY.md section 16). The server stays the
+   source of truth for the Wilson interval; when the props are
+   present they win, when absent the component computes from
+   counts as today.
+3. Revision compare moves from the revision strip to the
+   playbook cards (DESIGN-COPY.md section 7.1). The built strip
+   has no compare affordance. DESIGN.md section 5 and the
+   analytics list in section 5 now read "compare from the
+   playbook page", not "revision strip compare".
+4. Sort a new column ascending on first click, and put
+   `aria-sort` on the `<th>`, not the button (DESIGN-COPY.md
+   section 3.1). The gallery currently does the opposite on
+   both points; phase-4 fixes the gallery to match.
+5. The dashboard chart (val plus train with a Wilson band, no
+   cost axis) differs from the gallery demo chart (val plus
+   cost on a right axis, no train, no band). The gallery chart
+   demos the Chart component; it is not the product chart.
