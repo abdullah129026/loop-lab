@@ -1278,7 +1278,12 @@ recommendation per item.
 
 ---
 
-Gate note: design-copy ends here. Awaiting Abdullah's approval
-of the 9 decisions in section 18. Next: phase-3 (backend) in
-the Thu 2026-12-10 run after approval; phase-6 still lands Sun
-Dec 13.
+Gate note: design-copy ends here. APPROVED 2026-12-13 by
+Abdullah: all 9 decisions in section 18 kept as written, no
+vetoes. Model pinned at approval: gpt-6-luna (fits the $5/day,
+$0.25/run, and $1.00/iteration caps; gpt-5-mini retired Dec 11,
+gpt-6.1-terra rejected on cost). Decision 8's dates were stale
+at approval: the gate parked Dec 10 to 13, so phase-3 (backend)
+runs Mon Dec 14 and phase-6 lands Thu Dec 17. The OpenAI and
+E2B keys do not block phase-3 (stub LLM adapter plus local
+Docker sandbox); they only gate the real demo run.
