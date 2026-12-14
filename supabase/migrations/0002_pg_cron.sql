@@ -1,0 +1,73 @@
+-- Loop Lab pg_cron setup. MANUAL, after deploy. This file is safe to
+-- run as-is: everything real is commented out and the only live
+-- statement is a notice. Nothing here creates a schedule.
+--
+-- Why: the worker runs on Render free, which spins down after about
+-- 15 idle minutes. A sleeping worker claims nothing, so queued runs
+-- wait until something wakes it. Two wake paths, pick at deploy:
+--   1. UptimeRobot (or any external pinger) hits the worker health
+--      URL every few minutes. No database setup. Simplest.
+--   2. pg_cron plus pg_net inside Supabase POSTs the worker /tick
+--      endpoint every minute. The template below.
+-- The lease logic in 0001 carries a run across a spin-down either
+-- way; the pinger only decides how fast queued work starts.
+--
+-- Before uncommenting anything:
+--   1. Enable the pg_cron and pg_net extensions in the Supabase
+--      dashboard (Database, Extensions). Only the project owner can
+--      do this; a migration cannot. Project 4 lesson: schedules
+--      silently never existed because the extensions were off.
+--   2. Store the worker bearer secret in Vault (dashboard, or the
+--      commented insert below with the real value pasted in the SQL
+--      editor only). Never commit the real value to this repo.
+--   3. Replace the worker URL placeholder with the deployed URL.
+--
+-- Template (uncomment in the SQL editor, not in this file):
+--
+--   -- One-time: put the worker secret in Vault.
+--   -- select vault.create_secret('<WORKER_SECRET value>', 'loop_lab_worker_secret');
+--
+--   -- Wake the worker every minute. The bearer header must match
+--   -- the WORKER_SECRET the worker process reads from its env.
+--   -- select cron.schedule(
+--   --   'loop-lab-tick',
+--   --   '* * * * *',
+--   --   $$
+--   --   select net.http_post(
+--   --     url := 'https://<worker-host>/tick',
+--   --     headers := jsonb_build_object(
+--   --       'Content-Type', 'application/json',
+--   --       'Authorization', 'Bearer ' || (
+--   --         select decrypted_secret from vault.decrypted_secrets
+--   --         where name = 'loop_lab_worker_secret'
+--   --       )
+--   --     ),
+--   --     body := '{}'::jsonb
+--   --   );
+--   --   $$
+--   -- );
+--
+--   -- Optional housekeeping: product events older than 180 days.
+--   -- Runs, attempts, and revisions are the record and have no
+--   -- delete in v1 (DESIGN-COPY 13.2), so no purge touches them.
+--   -- select cron.schedule(
+--   --   'loop-lab-events-purge',
+--   --   '30 3 * * *',
+--   --   $$ delete from public.events
+--   --      where created_at < now() - interval '180 days' $$
+--   -- );
+--
+--   -- Check what is actually scheduled (do this after setup; a
+--   -- schedule that was never created looks exactly like one that
+--   -- is running until you look):
+--   -- select jobname, schedule, active from cron.job;
+--   -- select * from cron.job_run_details order by start_time desc limit 5;
+--
+--   -- Remove a schedule:
+--   -- select cron.unschedule('loop-lab-tick');
+
+do $$
+begin
+  raise notice '0002_pg_cron.sql is a manual template; no schedule was created. See the comments in this file.';
+end
+$$;

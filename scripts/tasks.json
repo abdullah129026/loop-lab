@@ -1,0 +1,103 @@
+{
+  "note": "Demo set for phase-3 wiring: 12 original tasks, 4 per split. The full 60-task HumanEval subset import replaces this set before the real protocol run. Test bodies live here and in the test-bodies storage bucket, never in the database and never in a solver, reflector, or curator prompt.",
+  "source": "authored-demo",
+  "tasks": [
+    {
+      "prompt": "def sum_even_numbers(numbers):\n    \"\"\"Return the sum of the even integers in numbers.\n\n    An empty list sums to 0. Negative even numbers count.\n    Example: sum_even_numbers([1, 2, 3, 4]) == 6\n    \"\"\"\n",
+      "reference_solution": "def sum_even_numbers(numbers):\n    return sum(n for n in numbers if n % 2 == 0)\n",
+      "slug": "sum-even-numbers",
+      "split": "train",
+      "test_code": "def check(candidate):\n    assert candidate([1, 2, 3, 4]) == 6\n    assert candidate([]) == 0\n    assert candidate([1, 3, 5]) == 0\n    assert candidate([-2, -3, 10]) == 8\n    assert candidate([0]) == 0\n",
+      "title": "Sum the even numbers"
+    },
+    {
+      "prompt": "def count_vowels(text):\n    \"\"\"Return how many vowels (a, e, i, o, u) appear in text.\n\n    Case does not matter. The letter y is not a vowel here.\n    Example: count_vowels(\"Loop Lab\") == 3\n    \"\"\"\n",
+      "reference_solution": "def count_vowels(text):\n    return sum(1 for ch in text.lower() if ch in \"aeiou\")\n",
+      "slug": "count-vowels",
+      "split": "train",
+      "test_code": "def check(candidate):\n    assert candidate(\"Loop Lab\") == 3\n    assert candidate(\"\") == 0\n    assert candidate(\"AEIOU\") == 5\n    assert candidate(\"rhythm\") == 0\n    assert candidate(\"Programming\") == 3\n",
+      "title": "Count vowels in text"
+    },
+    {
+      "prompt": "def max_difference(numbers):\n    \"\"\"Return the largest value in numbers minus the smallest.\n\n    An empty list returns 0. A single value returns 0.\n    Example: max_difference([3, 9, 4]) == 6\n    \"\"\"\n",
+      "reference_solution": "def max_difference(numbers):\n    if not numbers:\n        return 0\n    return max(numbers) - min(numbers)\n",
+      "slug": "max-difference",
+      "split": "train",
+      "test_code": "def check(candidate):\n    assert candidate([3, 9, 4]) == 6\n    assert candidate([]) == 0\n    assert candidate([7]) == 0\n    assert candidate([-5, 5]) == 10\n    assert candidate([2, 2, 2]) == 0\n",
+      "title": "Largest minus smallest"
+    },
+    {
+      "prompt": "def fizzbuzz_list(n):\n    \"\"\"Return a list for the integers 1 through n inclusive.\n\n    Multiples of 3 become \"Fizz\", multiples of 5 become \"Buzz\",\n    multiples of both become \"FizzBuzz\", anything else stays an int.\n    n below 1 returns an empty list.\n    Example: fizzbuzz_list(5) == [1, 2, \"Fizz\", 4, \"Buzz\"]\n    \"\"\"\n",
+      "reference_solution": "def fizzbuzz_list(n):\n    out = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            out.append(\"FizzBuzz\")\n        elif i % 3 == 0:\n            out.append(\"Fizz\")\n        elif i % 5 == 0:\n            out.append(\"Buzz\")\n        else:\n            out.append(i)\n    return out\n",
+      "slug": "fizzbuzz-list",
+      "split": "train",
+      "test_code": "def check(candidate):\n    assert candidate(5) == [1, 2, \"Fizz\", 4, \"Buzz\"]\n    assert candidate(0) == []\n    assert candidate(-3) == []\n    assert candidate(15)[14] == \"FizzBuzz\"\n    assert candidate(3) == [1, 2, \"Fizz\"]\n",
+      "title": "FizzBuzz as a list"
+    },
+    {
+      "prompt": "def is_balanced_brackets(text):\n    \"\"\"Return True if every bracket in text is closed in order.\n\n    Bracket pairs are (), [], and {}. Other characters are ignored.\n    An empty string is balanced.\n    Example: is_balanced_brackets(\"a(b[c])d\") == True\n    \"\"\"\n",
+      "reference_solution": "def is_balanced_brackets(text):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in text:\n        if ch in \"([{\":\n            stack.append(ch)\n        elif ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n    return not stack\n",
+      "slug": "balanced-brackets",
+      "split": "val",
+      "test_code": "def check(candidate):\n    assert candidate(\"a(b[c])d\") is True\n    assert candidate(\"\") is True\n    assert candidate(\"([)]\") is False\n    assert candidate(\"((\") is False\n    assert candidate(\")\") is False\n    assert candidate(\"{[()]}\") is True\n",
+      "title": "Balanced brackets"
+    },
+    {
+      "prompt": "def merge_sorted_lists(a, b):\n    \"\"\"Merge two lists sorted in ascending order into one sorted list.\n\n    Duplicates are kept. Neither input list is modified.\n    Example: merge_sorted_lists([1, 3], [2, 3]) == [1, 2, 3, 3]\n    \"\"\"\n",
+      "reference_solution": "def merge_sorted_lists(a, b):\n    out = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    out.extend(a[i:])\n    out.extend(b[j:])\n    return out\n",
+      "slug": "merge-sorted-lists",
+      "split": "val",
+      "test_code": "def check(candidate):\n    assert candidate([1, 3], [2, 3]) == [1, 2, 3, 3]\n    assert candidate([], []) == []\n    assert candidate([], [4]) == [4]\n    assert candidate([5], []) == [5]\n    assert candidate([-1, 0], [-2, 10]) == [-2, -1, 0, 10]\n",
+      "title": "Merge two sorted lists"
+    },
+    {
+      "prompt": "def roman_to_int(s):\n    \"\"\"Convert a valid uppercase Roman numeral to an integer.\n\n    Symbols: I=1, V=5, X=10, L=50, C=100, D=500, M=1000.\n    Subtractive pairs such as IV and CM work as usual.\n    Example: roman_to_int(\"MCMXCIV\") == 1994\n    \"\"\"\n",
+      "reference_solution": "def roman_to_int(s):\n    values = {\"I\": 1, \"V\": 5, \"X\": 10, \"L\": 50, \"C\": 100, \"D\": 500, \"M\": 1000}\n    total = 0\n    prev = 0\n    for ch in reversed(s):\n        v = values[ch]\n        if v < prev:\n            total -= v\n        else:\n            total += v\n            prev = v\n    return total\n",
+      "slug": "roman-to-int",
+      "split": "val",
+      "test_code": "def check(candidate):\n    assert candidate(\"I\") == 1\n    assert candidate(\"IV\") == 4\n    assert candidate(\"IX\") == 9\n    assert candidate(\"LVIII\") == 58\n    assert candidate(\"MCMXCIV\") == 1994\n    assert candidate(\"MMXXVI\") == 2026\n",
+      "title": "Roman numeral to integer"
+    },
+    {
+      "prompt": "def group_by_length(words):\n    \"\"\"Group words into a dict keyed by word length.\n\n    Words keep their original order inside each group.\n    An empty list returns an empty dict.\n    Example: group_by_length([\"a\", \"bb\", \"c\"]) == {1: [\"a\", \"c\"], 2: [\"bb\"]}\n    \"\"\"\n",
+      "reference_solution": "def group_by_length(words):\n    out = {}\n    for w in words:\n        out.setdefault(len(w), []).append(w)\n    return out\n",
+      "slug": "group-by-length",
+      "split": "val",
+      "test_code": "def check(candidate):\n    assert candidate([\"a\", \"bb\", \"c\"]) == {1: [\"a\", \"c\"], 2: [\"bb\"]}\n    assert candidate([]) == {}\n    assert candidate([\"cat\", \"dog\", \"hi\"]) == {3: [\"cat\", \"dog\"], 2: [\"hi\"]}\n",
+      "title": "Group words by length"
+    },
+    {
+      "prompt": "def longest_common_prefix(words):\n    \"\"\"Return the longest string that prefixes every word in words.\n\n    An empty list returns \"\". No shared prefix returns \"\".\n    Example: longest_common_prefix([\"flower\", \"flow\", \"flight\"]) == \"fl\"\n    \"\"\"\n",
+      "reference_solution": "def longest_common_prefix(words):\n    if not words:\n        return \"\"\n    prefix = words[0]\n    for w in words[1:]:\n        while not w.startswith(prefix):\n            prefix = prefix[:-1]\n            if not prefix:\n                return \"\"\n    return prefix\n",
+      "slug": "longest-common-prefix",
+      "split": "test",
+      "test_code": "def check(candidate):\n    assert candidate([\"flower\", \"flow\", \"flight\"]) == \"fl\"\n    assert candidate([]) == \"\"\n    assert candidate([\"dog\", \"cat\"]) == \"\"\n    assert candidate([\"same\", \"same\"]) == \"same\"\n    assert candidate([\"alone\"]) == \"alone\"\n    assert candidate([\"\", \"a\"]) == \"\"\n",
+      "title": "Longest common prefix"
+    },
+    {
+      "prompt": "def rotate_list(items, k):\n    \"\"\"Return a new list with items rotated right by k positions.\n\n    k may be larger than the list, zero, or negative (rotate left).\n    The input list is not modified. An empty list stays empty.\n    Example: rotate_list([1, 2, 3, 4], 1) == [4, 1, 2, 3]\n    \"\"\"\n",
+      "reference_solution": "def rotate_list(items, k):\n    if not items:\n        return []\n    k %= len(items)\n    if k == 0:\n        return list(items)\n    return items[-k:] + items[:-k]\n",
+      "slug": "rotate-list",
+      "split": "test",
+      "test_code": "def check(candidate):\n    assert candidate([1, 2, 3, 4], 1) == [4, 1, 2, 3]\n    assert candidate([1, 2, 3], 0) == [1, 2, 3]\n    assert candidate([1, 2, 3], 4) == [3, 1, 2]\n    assert candidate([1, 2, 3], -1) == [2, 3, 1]\n    assert candidate([], 5) == []\n",
+      "title": "Rotate a list right"
+    },
+    {
+      "prompt": "def count_primes(n):\n    \"\"\"Return how many prime numbers p satisfy 2 <= p <= n.\n\n    n below 2 returns 0.\n    Example: count_primes(10) == 4  (2, 3, 5, 7)\n    \"\"\"\n",
+      "reference_solution": "def count_primes(n):\n    if n < 2:\n        return 0\n    sieve = [True] * (n + 1)\n    sieve[0] = sieve[1] = False\n    for i in range(2, int(n ** 0.5) + 1):\n        if sieve[i]:\n            for j in range(i * i, n + 1, i):\n                sieve[j] = False\n    return sum(sieve)\n",
+      "slug": "count-primes",
+      "split": "test",
+      "test_code": "def check(candidate):\n    assert candidate(10) == 4\n    assert candidate(1) == 0\n    assert candidate(2) == 1\n    assert candidate(20) == 8\n    assert candidate(100) == 25\n",
+      "title": "Count primes up to n"
+    },
+    {
+      "prompt": "def flatten_once(nested):\n    \"\"\"Flatten a list of lists by exactly one level.\n\n    Inner lists become their items, in order. Items that are\n    themselves lists stay as they are.\n    Example: flatten_once([[1, 2], [3], []]) == [1, 2, 3]\n    \"\"\"\n",
+      "reference_solution": "def flatten_once(nested):\n    out = []\n    for inner in nested:\n        out.extend(inner)\n    return out\n",
+      "slug": "flatten-once",
+      "split": "test",
+      "test_code": "def check(candidate):\n    assert candidate([[1, 2], [3], []]) == [1, 2, 3]\n    assert candidate([]) == []\n    assert candidate([[[1]], [2]]) == [[1], 2]\n    assert candidate([[\"a\"], [\"b\", \"c\"]]) == [\"a\", \"b\", \"c\"]\n",
+      "title": "Flatten one level"
+    }
+  ],
+  "version": "v1"
+}
