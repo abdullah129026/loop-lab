@@ -1,0 +1,105 @@
+# Loop Lab phase-3 QA checklist
+
+Status key: done (verified, how), open (not yet, why), blocked
+(needs a key, a live project, or another slice). This file covers
+the whole phase-3 backend; slice C owns schema, seed, and docs.
+API and worker rows are listed so nothing falls between slices,
+and their owners update the status.
+
+## Schema and seed (slice C)
+
+- [x] Migration parses as Postgres SQL: 0001 is 69 statements,
+  0002 is 1, checked with a real Postgres grammar parser
+  (pglast) on 2026-12-14. Parse only, not execution.
+- [x] Every table has RLS enabled and explicit minimal grants to
+  `service_role`; checked by script over the migration text,
+  12 of 12 tables, no `GRANT ALL` statement.
+- [x] No reserved words as column names; no table named
+  `references`, no column named `column` (project 5 lesson).
+- [x] pgcrypto pinned to public in the first statement.
+- [x] Public policies cover only `is_public` runs and their
+  attempts; revisions and tasks have no public policy by design.
+- [x] `claim_run` revokes execute from public, anon, and
+  authenticated, grants `service_role` only, pins `search_path`.
+- [ ] Migration executed on a live Supabase project. Blocked:
+  no project provisioned yet. `auth.uid()`, storage buckets, and
+  the Supabase roles cannot be exercised locally. Run at deploy,
+  fix forward with a new migration if needed.
+- [ ] RLS behavior verified live: anon reads the public run and
+  its attempts, reads nothing else; owner reads own rows only;
+  anon cannot read revisions, tasks, or playbooks. Blocked on the
+  live project above.
+- [ ] `claim_run` under two competing workers: one winner, lease
+  expiry makes a running run claimable, stale lease writes are
+  rejected. Blocked on live project plus worker slice.
+- [x] Demo tasks: all 12 reference solutions pass their
+  `check(candidate)` tests locally (python3, 2026-12-14), prompts
+  parse as function stubs, and every test set rejects a stub that
+  returns None, so the tests are not vacuous.
+- [x] Seed `--dry-run`: prints task set v1 (4/4/4), content hash,
+  canaries, playbook version 0, budget rows (60,000 / 120,000 /
+  200,000), meta, and makes no network calls.
+- [x] Seed without env vars fails fast with a clear message and
+  exit code 1, before any network call.
+- [ ] Seed against live Supabase, twice: second run updates in
+  place, budget `used_tokens` not reset, task count stays 12.
+  Blocked on live project.
+- [ ] `--upload-tests` lands 12 files in the private test-bodies
+  bucket and anon cannot read them. Blocked on live project.
+
+## API routes (API slice)
+
+- [ ] `GET /api/health` returns DB status, standard error shape
+  when the DB is unreachable.
+- [ ] Every owner route rejects signed-out requests; private run
+  detail returns no data signed out.
+- [ ] Public run detail payload contains no `delta_text`, no test
+  bodies, no canary strings.
+- [ ] Enqueue enforces `daily_run_quota` and day cap before
+  creating a row; refusal creates nothing.
+- [ ] Input validation on every route, one error shape, no stack
+  traces in responses.
+- [ ] Retry and replay create new work without mutating the
+  original run.
+- [ ] Caps read and save round-trip; invalid cap values rejected.
+- [ ] Run export JSON and CSV carry provenance and transcript
+  references only. Account export counts match the dashboard.
+- [ ] Account delete: typed confirmation enforced, cascade
+  complete, log line written first, demo run goes offline.
+- [ ] Magic-link send and callback work; profile row created on
+  first sign-in.
+- [ ] Analytics events land in `events` with aggregates only.
+
+## Worker (worker slice)
+
+- [ ] Stub mode end to end: claim, attempt, grade, reflect,
+  curate, verdict, with no keys set.
+- [ ] Per-attempt limits: 10 steps, 5 minutes, 8,000 tokens, each
+  mapping to status `error` with the right `grade_reason` label.
+- [ ] Token caps halt a run as `capped` with `halt_reason` set;
+  tokens stop growing after the halt.
+- [ ] Lease heartbeat extends only on attempt progress; killed
+  worker, lease expiry, reclaim, no duplicate attempts.
+- [ ] Sandbox: agent code has no network, no package install,
+  three tools only; a call outside the list is a grading error.
+- [ ] Prompt allow-list: solver, reflector, and curator prompts
+  contain no test body and no canary string; leak check runs
+  after every revision and blocks on a hit.
+- [ ] Promotion rule decided on val only, gain beats
+  max(noise spread, one task), time and token bands checked.
+- [ ] Real Groq run with a key: token counts recorded, caps hold,
+  429 handling backs off instead of retrying past a cap. Blocked:
+  needs the free Groq key from Abdullah.
+
+## Deploy-time checks (phase-6, listed so they are not lost)
+
+- [ ] Supabase Auth site URL and redirect URLs point at the live
+  domain before the first sign-in.
+- [ ] Worker wake path chosen and verified: UptimeRobot ping or
+  the pg_cron template in 0002 with extensions enabled and the
+  schedule visible in `cron.job`.
+- [ ] 60-task HumanEval subset imported as a new task set version
+  before the real protocol run; demo set numbers never presented
+  as protocol results.
+- [ ] Signed-in sweep on the live deploy: dashboard, run detail,
+  playbook, settings, export, delete dialog (cancel path).
