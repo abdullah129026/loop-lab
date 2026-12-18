@@ -228,7 +228,7 @@ function RunsTable() {
       setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
       setSortKey(key);
-      setSortDir("desc");
+      setSortDir("asc");
     }
     setPage(1);
   }
@@ -237,11 +237,10 @@ function RunsTable() {
     const active = sortKey === k;
     const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
     return (
-      <TableHead>
+      <TableHead aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}>
         <button
           type="button"
           onClick={() => toggleSort(k)}
-          aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : "none"}
           className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           {label}

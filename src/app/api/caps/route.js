@@ -32,6 +32,7 @@ async function capsPayload(sb, ownerId) {
     };
   });
   return {
+    email: profile ? profile.email : null,
     caps,
     budgets,
     usage: {
