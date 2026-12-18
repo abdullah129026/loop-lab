@@ -1,6 +1,6 @@
 "use client";
 
-import { wilson, formatInterval } from "@/lib/wilson";
+import { wilson } from "@/lib/wilson";
 import { cn } from "@/lib/utils";
 
 // The interval bar (DESIGN.md 3.1): every pass rate renders as a dot
@@ -8,10 +8,12 @@ import { cn } from "@/lib/utils";
 // and the interval written as text next to it. A bare percentage
 // never appears.
 //
-// Props: passed, total, tone ("pass" | "fail" | "capped" | "neutral").
-// total 0 means no tasks were graded: the track renders with no dot
-// and the text says so. passed 0 with total > 0 is a null result, a
-// first-class state with its interval shown, never styled as an error.
+// Props: passed, total, tone ("pass" | "fail" | "capped" | "neutral"),
+// low, high. total 0 means no tasks were graded: the track renders
+// with no dot and the text says so. passed 0 with total > 0 is a null
+// result, a first-class state with its interval shown, never styled
+// as an error. When low/high arrive from the server they win: the
+// server is the source of truth for the interval (DESIGN-COPY 16).
 const toneDot = {
   pass: "bg-pass",
   fail: "bg-fail",
@@ -19,8 +21,11 @@ const toneDot = {
   neutral: "bg-interval",
 };
 
-export function IntervalBar({ passed, total, tone = "pass", className }) {
-  const { lo, hi, rate } = wilson(passed, total);
+export function IntervalBar({ passed, total, tone = "pass", low, high, className }) {
+  const computed = wilson(passed, total);
+  const lo = Number.isFinite(low) ? low : computed.lo;
+  const hi = Number.isFinite(high) ? high : computed.hi;
+  const rate = computed.rate;
   const graded = total > 0;
   return (
     <div className={cn("w-full", className)}>
@@ -55,7 +60,9 @@ export function IntervalBar({ passed, total, tone = "pass", className }) {
         )}
       </div>
       <p className="mt-1.5 text-sm tabular-nums text-text-secondary">
-        {graded ? formatInterval(passed, total) : "no tasks graded yet"}
+        {graded
+          ? `${passed}/${total}, ${Math.round(lo * 100)}% to ${Math.round(hi * 100)}%`
+          : "no tasks graded yet"}
       </p>
     </div>
   );

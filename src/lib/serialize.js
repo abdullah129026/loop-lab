@@ -5,7 +5,8 @@
 
 export const RUN_FIELDS =
   'id, owner_id, iteration_id, playbook_id, task_set_id, split, status, halt_reason, ' +
-  'is_public, model, model_version, temperature, seed, pass_rate, wilson_low, wilson_high, ' +
+  'is_public, model, model_version, temperature, seed, pass_count, task_count, ' +
+  'pass_rate, wilson_low, wilson_high, ' +
   'started_at, finished_at, tokens_used, cost_usd, duration_s, created_at';
 
 // Attempts join tasks for the title only. Test bodies never leave the
