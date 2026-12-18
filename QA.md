@@ -103,3 +103,56 @@ and their owners update the status.
   as protocol results.
 - [ ] Signed-in sweep on the live deploy: dashboard, run detail,
   playbook, settings, export, delete dialog (cancel path).
+
+## Phase-4 frontend (2026-12-18)
+
+Built from DESIGN-COPY.md in blueprint order: landing, dashboard,
+run detail, playbook, revision detail, settings, login, docs,
+terms, privacy, 404, error. Shared shell, attempts table (landing
+and run detail use the same component), diff viewer, caps meters.
+
+Verified locally, no Supabase env (fail-closed paths):
+
+- [x] `next build` green, all 11 screens plus API routes.
+- [x] `npm test` 20/20. Lint back to the pre-phase-4 baseline
+  (5 errors, 1 warning, all in phase-2 gallery/density/beams).
+- [x] Prod server sweep: `/`, `/docs`, `/terms`, `/privacy`,
+  `/login`, `/design-system` 200; `/dashboard`, `/playbook`,
+  `/settings` 307 to `/login?next=...`; unknown route 404;
+  `/api/demo` 503 unconfigured, `/api/health` degraded.
+- [x] Screenshots viewed: landing 1440 and 375, login, docs, 404.
+  No horizontal overflow at 375 or 1440. Only console errors are
+  the expected 503 from `/api/demo` and the 404 page itself.
+- [x] Landing shows the honest placeholder with no demo run; no
+  invented numbers anywhere.
+
+Contract additions phase-4 needed from phase-3 (additive only):
+`pass_count` and `task_count` in run payloads, `/api/demo` returns
+`runs` (latest public run per split for the demo revision) next to
+the existing `run`, and `/api/caps` returns the account `email`.
+
+Deviations, recorded not silent:
+
+1. Settings edits token caps, not dollar caps. The Dec 14 free
+   route replaced dollars with tokens in phase-3, so the form
+   follows the backend: per-iteration, per-run, per-day tokens
+   plus iterations per day, same validation shape.
+2. Cost renders as tokens on the strip, dashboard, and run
+   detail. Dollar cost is 0 on the free tier; printing $0.00
+   everywhere would be noise, not honesty.
+3. Expanded attempts show grade reason, failing tests, assertion
+   excerpt, first wrong step, and the transcript reference. The
+   task prompt excerpt and tool-call list from DESIGN-COPY 6.3
+   are not in the API shape; transcripts stay in storage. Add
+   them to the attempt payload if the demo needs them.
+4. Analytics `capture()` is a no-op without a PostHog key. All
+   eight events are wired at their components; nothing is sent
+   until a key exists.
+5. Terms and Privacy carry real content now instead of waiting
+   for phase-6; phase-6 still owns the human read.
+
+Still unverified until deploy and keys: every signed-in screen
+against real data, magic-link round trip, polling against a live
+worker, chart and strip with real revisions, export downloads,
+delete dialog against a real account. Phase-5 owns the
+375/768/1440 screenshot pass over signed-in states.
