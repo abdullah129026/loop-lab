@@ -103,7 +103,7 @@ export default function LoginPage() {
                       onBlur={() => setTouched(true)}
                     />
                     {showEmailError && (
-                      <p id="email-error" className="text-sm text-fail">
+                      <p id="email-error" role="alert" className="text-sm text-fail">
                         Enter an email address in the format you@example.com.
                       </p>
                     )}

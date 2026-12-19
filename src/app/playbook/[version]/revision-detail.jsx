@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DiffViewer } from "@/components/diff-viewer";
 import { VerdictBadge } from "@/components/verdict-badge";
-import { Banner, EmptyState, PageHeader, Shell } from "@/components/shell";
+import { Banner, EmptyState, LoadingSkeleton, PageHeader, Shell } from "@/components/shell";
 import { api, capture } from "@/lib/api";
 import { revisionVerdict, shortRunId } from "@/lib/format";
 
@@ -60,11 +60,11 @@ export default function RevisionDetailPage({ params }) {
   if (!data && !error) {
     return (
       <Shell signedIn>
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <LoadingSkeleton label="Loading this revision">
           <Skeleton className="h-16 w-48" />
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-64 w-full" />
-        </div>
+        </LoadingSkeleton>
       </Shell>
     );
   }
@@ -73,6 +73,7 @@ export default function RevisionDetailPage({ params }) {
     return (
       <Shell signedIn>
         <EmptyState
+          headingLevel={1}
           title="Could not load this revision"
           sentence={error}
           action={

@@ -12,7 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AttemptsTable } from "@/components/attempts-table";
 import { IntervalBar } from "@/components/interval-bar";
-import { Banner, EmptyState, PageHeader, RunStatusBadge, Shell } from "@/components/shell";
+import { Banner, EmptyState, LoadingSkeleton, PageHeader, RunStatusBadge, Shell } from "@/components/shell";
 import { api, capture } from "@/lib/api";
 import {
   fmtCount,
@@ -100,11 +100,11 @@ export default function RunDetailPage({ params }) {
   if (!data && !error) {
     return (
       <Shell signedIn>
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <LoadingSkeleton label="Loading this run">
           <Skeleton className="h-16 w-64" />
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-64 w-full" />
-        </div>
+        </LoadingSkeleton>
       </Shell>
     );
   }
@@ -116,6 +116,7 @@ export default function RunDetailPage({ params }) {
       return (
         <Shell>
           <EmptyState
+            headingLevel={1}
             title="This run is private"
             sentence="Sign in to see it. Public demo runs open without an account."
             action={
@@ -128,6 +129,7 @@ export default function RunDetailPage({ params }) {
     return (
       <Shell signedIn>
         <EmptyState
+          headingLevel={1}
           title={status === 404 ? "No run at that id" : "Could not load this run"}
           sentence={error}
           action={

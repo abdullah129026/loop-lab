@@ -36,7 +36,7 @@ export function TopBar({ signedIn = false, minimal = false }) {
       <div className="mx-auto flex h-14 w-full max-w-[1120px] items-center justify-between px-5 sm:px-6">
         <Link
           href="/"
-          className="text-base font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="rounded-md px-1 py-2 text-base font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           Loop Lab
         </Link>
@@ -70,12 +70,12 @@ export function Footer() {
         <p className="text-sm text-text-secondary">
           Train/val/test split, paired replay, Wilson intervals, leak check.
         </p>
-        <nav aria-label="Footer" className="flex items-center gap-4 text-sm text-text-secondary">
-          <Link className="hover:text-foreground" href="/docs">Docs</Link>
-          <Link className="hover:text-foreground" href="/terms">Terms</Link>
-          <Link className="hover:text-foreground" href="/privacy">Privacy</Link>
+        <nav aria-label="Footer" className="flex items-center gap-2 text-sm text-text-secondary">
+          <Link className="rounded-md px-2 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="/docs">Docs</Link>
+          <Link className="rounded-md px-2 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="/terms">Terms</Link>
+          <Link className="rounded-md px-2 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" href="/privacy">Privacy</Link>
           <a
-            className="hover:text-foreground"
+            className="rounded-md px-2 py-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             href="https://github.com/abdullah129026/loop-lab"
             target="_blank"
             rel="noreferrer"
@@ -91,8 +91,14 @@ export function Footer() {
 export function Shell({ signedIn = false, minimal = false, children }) {
   return (
     <>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
       <TopBar signedIn={signedIn} minimal={minimal} />
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-8 sm:px-6 sm:py-10">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-8 outline-none sm:px-6 sm:py-10">
         {children}
       </main>
       <Footer />
@@ -147,15 +153,31 @@ export function Banner({ kind = "info", children, action, className }) {
   );
 }
 
-export function EmptyState({ title, sentence, action }) {
+// headingLevel follows where the state sits: 1 when it is the whole
+// page, 2 under a page header, 3 (default) inside a section.
+export function EmptyState({ title, sentence, action, headingLevel = 3 }) {
+  const Heading = `h${headingLevel}`;
   return (
     <Card>
       <CardContent className="flex flex-col items-center gap-2 px-6 py-12 text-center">
-        <h3 className="text-lg font-semibold">{title}</h3>
+        <Heading className="text-lg font-semibold">{title}</Heading>
         <p className="max-w-md text-sm leading-6 text-text-secondary">{sentence}</p>
         {action && <div className="mt-3">{action}</div>}
       </CardContent>
     </Card>
+  );
+}
+
+// Skeletons are decoration; the status line is what a screen reader
+// gets while a view loads, instead of silence.
+export function LoadingSkeleton({ label = "Loading", children }) {
+  return (
+    <>
+      <p role="status" className="sr-only">{label}</p>
+      <div className="flex flex-col gap-4" aria-hidden="true">
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -216,7 +238,7 @@ export function SortHead({ label, sortKey, sort, onSort, className }) {
       <button
         type="button"
         onClick={() => onSort(sortKey)}
-        className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 py-1.5 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {label}
         <Icon className="size-3.5" aria-hidden="true" />

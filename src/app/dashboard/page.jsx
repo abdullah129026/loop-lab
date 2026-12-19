@@ -42,6 +42,7 @@ import {
   Banner,
   CapsMeters,
   EmptyState,
+  LoadingSkeleton,
   PageHeader,
   RunStatusBadge,
   Shell,
@@ -258,13 +259,14 @@ export default function DashboardPage() {
       )}
 
       {groups === null ? (
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <LoadingSkeleton label="Loading the dashboard">
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-64 w-full" />
           <Skeleton className="h-48 w-full" />
-        </div>
+        </LoadingSkeleton>
       ) : allRuns.length === 0 ? (
         <EmptyState
+          headingLevel={2}
           title="No runs yet"
           sentence="Run the baseline first. Three baseline replays measure the noise every later revision has to beat."
           action={

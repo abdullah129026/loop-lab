@@ -209,7 +209,7 @@ function SortHead({ label, k, sortKey, sortDir, onSort }) {
       <button
         type="button"
         onClick={() => onSort(k)}
-        className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="inline-flex items-center gap-1 py-1.5 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         {label}
         <Icon className="size-3.5" aria-hidden="true" />
@@ -930,7 +930,7 @@ export default function DesignSystemPage() {
       <Separator className="my-8" />
       <footer className="flex flex-wrap items-center justify-between gap-2 text-sm text-text-secondary">
         <p>Loop Lab design system · phase-2 · tokens as law (DESIGN.md section 2)</p>
-        <Link href="/" className="underline underline-offset-4 hover:text-foreground">
+        <Link href="/" className="rounded-md px-2 py-2 underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
           Back to home
         </Link>
       </footer>

@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Banner, CapsMeters, Meter, PageHeader, Shell } from "@/components/shell";
+import { Banner, CapsMeters, LoadingSkeleton, Meter, PageHeader, Shell } from "@/components/shell";
 import { api } from "@/lib/api";
 import { fmtCount } from "@/lib/format";
 
@@ -148,10 +148,10 @@ export default function SettingsPage() {
       {error && <Banner kind="error" className="mb-4">{error}</Banner>}
 
       {data === null ? (
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <LoadingSkeleton label="Loading settings">
           <Skeleton className="h-80 w-full" />
           <Skeleton className="h-48 w-full" />
-        </div>
+        </LoadingSkeleton>
       ) : (
         <div className="flex flex-col gap-10">
           <section aria-labelledby="caps-heading">

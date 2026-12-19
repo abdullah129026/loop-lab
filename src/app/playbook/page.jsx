@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { DiffViewer } from "@/components/diff-viewer";
 import { RevisionStrip } from "@/components/revision-strip";
 import { VerdictBadge } from "@/components/verdict-badge";
-import { Banner, EmptyState, PageHeader, Shell } from "@/components/shell";
+import { Banner, EmptyState, LoadingSkeleton, PageHeader, Shell } from "@/components/shell";
 import { api, capture } from "@/lib/api";
 import { fmtTokens, revisionVerdict, shortHash } from "@/lib/format";
 
@@ -144,11 +144,11 @@ export default function PlaybookPage() {
       )}
 
       {playbook === undefined ? (
-        <div className="flex flex-col gap-4" aria-hidden="true">
+        <LoadingSkeleton label="Loading the playbook">
           <Skeleton className="h-48 w-full" />
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-40 w-full" />
-        </div>
+        </LoadingSkeleton>
       ) : (
         <div className="flex flex-col gap-8">
           {playbook && (
