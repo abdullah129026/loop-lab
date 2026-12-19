@@ -199,6 +199,25 @@ function StatusBadge({ status }) {
   return <Badge variant="secondary">done</Badge>;
 }
 
+// Module scope, not inside RunsTable: a component declared during
+// render remounts on every render and loses focus after a sort click.
+function SortHead({ label, k, sortKey, sortDir, onSort }) {
+  const active = sortKey === k;
+  const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
+  return (
+    <TableHead aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}>
+      <button
+        type="button"
+        onClick={() => onSort(k)}
+        className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        {label}
+        <Icon className="size-3.5" aria-hidden="true" />
+      </button>
+    </TableHead>
+  );
+}
+
 function RunsTable() {
   const { density, setDensity, rowClass, densities } = useDensity();
   const reduceMotion = useReducedMotion();
@@ -231,23 +250,6 @@ function RunsTable() {
       setSortDir("asc");
     }
     setPage(1);
-  }
-
-  function SortHead({ label, k }) {
-    const active = sortKey === k;
-    const Icon = active ? (sortDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-    return (
-      <TableHead aria-sort={active ? (sortDir === "asc" ? "ascending" : "descending") : undefined}>
-        <button
-          type="button"
-          onClick={() => toggleSort(k)}
-          className="inline-flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-text-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {label}
-          <Icon className="size-3.5" aria-hidden="true" />
-        </button>
-      </TableHead>
-    );
   }
 
   return (
@@ -296,11 +298,11 @@ function RunsTable() {
               <TableRow>
                 <TableHead className="sticky left-0 bg-card text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Run</TableHead>
                 <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Rev</TableHead>
-                <SortHead label="Pass rate" k="rate" />
-                <SortHead label="Cost" k="cost" />
-                <SortHead label="Time" k="time" />
+                <SortHead label="Pass rate" k="rate" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortHead label="Cost" k="cost" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
+                <SortHead label="Time" k="time" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
                 <TableHead className="text-xs font-medium uppercase tracking-[0.08em] text-text-secondary">Status</TableHead>
-                <SortHead label="Started" k="started" />
+                <SortHead label="Started" k="started" sortKey={sortKey} sortDir={sortDir} onSort={toggleSort} />
               </TableRow>
             </TableHeader>
             <TableBody>
