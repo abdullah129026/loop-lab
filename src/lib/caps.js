@@ -108,12 +108,14 @@ export function tokensUsedToday(budgetRows, now = new Date()) {
 
 // Pinned run config, stamped on every enqueued run so a result traces to
 // exactly what ran. One model for solver and reflector (Groq free tier).
+// Defaults must match the worker defaults in worker/config.py, or the
+// stamp lies about what actually ran when the env vars are unset.
 export function runConfigFromEnv(env = process.env) {
-  const temperature = Number(env.LLM_TEMPERATURE);
-  const seed = Number(env.RUN_SEED);
+  const temperature = env.LLM_TEMPERATURE ? Number(env.LLM_TEMPERATURE) : NaN;
+  const seed = env.RUN_SEED ? Number(env.RUN_SEED) : NaN;
   return {
     model: env.LLM_MODEL || 'openai/gpt-oss-120b',
-    temperature: Number.isFinite(temperature) ? temperature : 0,
+    temperature: Number.isFinite(temperature) ? temperature : 0.2,
     seed: Number.isInteger(seed) ? seed : 42,
   };
 }

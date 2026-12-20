@@ -111,7 +111,7 @@ test('caps: tokens used today only counts the current UTC window', () => {
 test('caps: run config pins the Groq model by default', () => {
   assert.deepEqual(runConfigFromEnv({}), {
     model: 'openai/gpt-oss-120b',
-    temperature: 0,
+    temperature: 0.2,
     seed: 42,
   });
   assert.equal(runConfigFromEnv({ LLM_MODEL: 'other', LLM_TEMPERATURE: '0.2', RUN_SEED: '7' }).seed, 7);

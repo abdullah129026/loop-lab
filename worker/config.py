@@ -41,7 +41,7 @@ class Config:
     sandbox_mode: str = "auto"  # auto | local | e2b
     llm_stub: bool = False
     temperature: float = 0.2
-    seed: int = 7
+    seed: int = 42
     # Caps, in tokens. Cost is tokens: the provider is free tier, dollars are 0.
     attempt_token_cap: int = 8000
     attempt_step_cap: int = 10
@@ -95,7 +95,7 @@ def from_env(env=None):
         sandbox_mode=(env.get("SANDBOX") or "auto").lower(),
         llm_stub=(env.get("LLM_STUB") or "") in ("1", "true", "yes"),
         temperature=_float(env, "LLM_TEMPERATURE", 0.2),
-        seed=_int(env, "LLM_SEED", 7),
+        seed=_int(env, "LLM_SEED", 42),
         attempt_token_cap=_int(env, "ATTEMPT_TOKEN_CAP", 8000),
         attempt_step_cap=_int(env, "ATTEMPT_STEP_CAP", 10),
         attempt_time_cap_s=_int(env, "ATTEMPT_TIME_CAP_S", 300),
