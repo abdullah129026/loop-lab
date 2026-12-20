@@ -2,6 +2,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { SITE_URL } from "@/lib/site";
 
 // Inter for all UI text, JetBrains Mono for code, hashes, and test
 // names only (DESIGN.md 2.2). Metric numbers use Inter with
@@ -18,10 +19,37 @@ const jetBrainsMono = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+const DESCRIPTION =
+  "Run an agent, grade it, rewrite its playbook from the failures, and prove the next run is better. Every pass rate ships with its Wilson interval.";
+
 export const metadata = {
-  title: "Loop Lab",
-  description:
-    "Run an agent, grade it, rewrite its playbook from the failures, and prove the next run is better.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "Loop Lab, the honest eval loop",
+    template: "%s · Loop Lab",
+  },
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Loop Lab",
+    title: "Loop Lab, the honest eval loop",
+    description: DESCRIPTION,
+    url: "/",
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Loop Lab. The honest eval loop. Beat noise, or say so.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Loop Lab, the honest eval loop",
+    description: DESCRIPTION,
+    images: ["/og.png"],
+  },
 };
 
 export default function RootLayout({ children }) {
