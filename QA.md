@@ -240,3 +240,68 @@ and revision strip with real revisions, export downloads, and
 the 375/768/1440 pass over those signed-in states. The landing
 demo table with a real completed run is also unseen; only the
 honest empty state has rendered.
+
+## Phase-6 launch readiness (2026-12-20)
+
+Launchable, not launched. Code-side launch work is done; the deploy
+itself needs Abdullah's accounts and keys, step by step in
+DEPLOY.md.
+
+What shipped:
+
+- OG image `public/og.png` (1200x630, rendered from the DESIGN.md
+  tokens with real Inter, viewed: interval bar, no invented
+  numbers) plus full metadata in the root layout: metadataBase,
+  title template, Open Graph, Twitter card. `robots.txt` keeps
+  the API, gated pages, login, and the gallery out of the index;
+  `sitemap.xml` lists only the four public pages.
+- README rewritten for strangers: what it proves, honest status
+  (not deployed, no demo run yet, 12 authored tasks, E2B stub),
+  key-free quickstart, how to reproduce a number, docs map.
+- CHANGELOG.md started at 0.1.0.
+- DEPLOY.md: Groq and E2B keys, Supabase project in the Flux org,
+  migration and seed, Vercel on the real account (team Shah) with
+  the SSO-protection gotcha, site-URL audit before first sign-in,
+  Render worker, pg_cron tick driver plus UptimeRobot monitors,
+  verification sweep with the mandatory signed-in check, demo-run
+  protocol paced by the free tier, manual backups (Supabase free
+  has none automatic), rollback for app, worker, database, and
+  leaked keys.
+- Terms and Privacy already carried real content from phase-4.
+  Privacy fixed where it claimed E2B runs the sandbox; grading
+  runs on the worker until the E2B adapter is verified. The human
+  read is still Abdullah's.
+
+Defects found and fixed, all in the env contract, which is exactly
+the class that breaks a first deploy:
+
+1. `.env.example` named variables the code never reads:
+   `GROQ_BASE_URL` (worker reads `LLM_BASE_URL`),
+   `SANDBOX_PROVIDER=e2b` (worker reads `SANDBOX`, and `e2b` would
+   have selected the unverified stub adapter), `WORKER_URL` and
+   the PostHog pair (nothing reads them). Following the old file
+   would have deployed a worker with the wrong sandbox and no
+   base-URL override. Rewritten to match the code, host by host.
+2. The run-config stamp disagreed with the worker: the app stamped
+   temperature 0 and seed 42 by default, the worker ran 0.2 and
+   seed 7. A stamped config that does not match what ran breaks
+   the reproduce-a-number promise. Defaults aligned to 0.2 and 42
+   on both sides, test updated, empty-string env no longer stamps
+   0.
+
+Verification, local production build, no Supabase env: `npm test`
+20/20, worker unittest 19/19, lint clean, `next build` green with
+`/robots.txt` and `/sitemap.xml` static. Sweep: `/`, `/login`,
+`/docs`, `/terms`, `/privacy`, `/og.png`, `/robots.txt`,
+`/sitemap.xml` 200; gated 307 to login; `/api/health` 503
+degraded, `/api/demo` and `/api/account` 503 fail-closed, account
+delete refuses before any write when unconfigured. OG tags and
+title template present in served HTML. Seed dry-run clean (12
+tasks, 4/4/4, hashes printed).
+
+Still unverified until deploy and keys: everything phase-5 listed,
+plus export and delete against real rows (verified here only as
+fail-closed), the pg_cron tick firing, UptimeRobot monitors,
+backups, and the demo run itself. Export and delete steps are in
+the DEPLOY.md sweep; delete is checked by canceling the dialog,
+never on the real account.
